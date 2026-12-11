@@ -1,0 +1,79 @@
+name: Visual Change Monitor
+description: Screenshot web pages on a schedule, compare with the last run and open an issue with a red diff image when a page changes.
+author: PurcarasPaul
+branding:
+  icon: eye
+  color: red
+
+inputs:
+  apify-token:
+    description: Your Apify API token (store it as a secret). Screenshots run on Apify and are billed to your account at $4 per 1,000; failed and bot-blocked pages are free.
+    required: true
+  urls:
+    description: Pages to watch, one per line.
+    required: true
+  threshold:
+    description: Percent of the page that must change to count as a change (0.5 ignores tiny rendering noise).
+    default: "0.5"
+  device:
+    description: desktop, laptop, macbook-retina, tablet, iphone or android.
+    default: desktop
+  full-page:
+    description: Capture the whole page (true) or only the first screen (false).
+    default: "true"
+  hide-selectors:
+    description: CSS selectors to hide before capture, one per line (clocks, carousels, live counters that change every time).
+    default: ""
+  wait-ms:
+    description: Extra wait after load in milliseconds (for charts and animations).
+    default: ""
+  store-name:
+    description: Name of the Apify key-value store that keeps the last shot of each page. Defaults to one per repository.
+    default: ""
+  open-issue:
+    description: Open a GitHub issue listing the pages that changed (needs `permissions issues write`).
+    default: "true"
+  issue-labels:
+    description: Comma-separated labels for that issue (they must exist in the repository).
+    default: ""
+  fail-on-change:
+    description: Fail the step when any page changed (useful as a visual regression gate after a deploy).
+    default: "false"
+  max-minutes:
+    description: Give up waiting for the screenshots after this many minutes.
+    default: "30"
+  github-token:
+    description: Token used to open the issue.
+    default: ${{ github.token }}
+
+outputs:
+  changed-count:
+    description: Number of pages that changed.
+    value: ${{ steps.monitor.outputs.changed-count }}
+  failed-count:
+    description: Number of pages that failed to load or hit a bot check.
+    value: ${{ steps.monitor.outputs.failed-count }}
+  report:
+    description: Path of the JSON report (one row per page, with screenshot and diff links).
+    value: ${{ steps.monitor.outputs.report }}
+
+runs:
+  using: composite
+  steps:
+    - id: monitor
+      shell: bash
+      run: python3 "$GITHUB_ACTION_PATH/monitor.py"
+      env:
+        APIFY_TOKEN: ${{ inputs.apify-token }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        INPUT_URLS: ${{ inputs.urls }}
+        INPUT_THRESHOLD: ${{ inputs.threshold }}
+        INPUT_DEVICE: ${{ inputs.device }}
+        INPUT_FULL_PAGE: ${{ inputs.full-page }}
+        INPUT_HIDE_SELECTORS: ${{ inputs.hide-selectors }}
+        INPUT_WAIT_MS: ${{ inputs.wait-ms }}
+        INPUT_STORE_NAME: ${{ inputs.store-name }}
+        INPUT_OPEN_ISSUE: ${{ inputs.open-issue }}
+        INPUT_ISSUE_LABELS: ${{ inputs.issue-labels }}
+        INPUT_FAIL_ON_CHANGE: ${{ inputs.fail-on-change }}
+        INPUT_MAX_MINUTES: ${{ inputs.max-minutes }}

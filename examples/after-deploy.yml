@@ -1,0 +1,26 @@
+# Visual regression gate: fail the job when production pages look different after a deploy.
+name: Visual check after deploy
+
+on:
+  workflow_run:
+    workflows: ["Deploy"]
+    types: [completed]
+
+jobs:
+  check:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: PurcarasPaul/visual-change-monitor@v1
+        with:
+          apify-token: ${{ secrets.APIFY_TOKEN }}
+          urls: |
+            https://your-site.com
+            https://your-site.com/pricing
+            https://your-site.com/signup
+          device: iphone
+          hide-selectors: |
+            .live-chat
+            [data-testid="countdown"]
+          open-issue: "false"
+          fail-on-change: "true"
